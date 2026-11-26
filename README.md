@@ -1,46 +1,97 @@
-# PhoneOS Multitasking Simulator — OS Case Study 5 (Mobile Phone Multitasking)
+# PhoneOS: Mobile Phone Multitasking
 
-Working model for the Operating Systems case study. **Python 3.9+, standard library only** (the assignment allows C/C++, Java, Python, OS simulation tools or spreadsheets).
+**Operating Systems · Case Study 5.** A working model of how a phone's OS records video, plays music, runs Maps, downloads a file and answers a call, all at the same time.
 
-| File | What it shows | OS concepts |
-| --- | --- | --- |
-| `demo.py` + `demo.html` | **Main demo.** One command opens a 5-step guided demo in the browser: OS structure, threads, scheduling, multi-core, memory. Python runs all the OS logic; the page only draws it | all |
-| `app.py` | Older Tkinter GUI simulator (may show a blank window with macOS's built-in Tk 8.5; use `demo.py`): 8 core lanes (live Gantt), policy switch, interrupt buttons, OS layer path, memory + lmkd, live camera pipeline | all |
-| `engine.py` | The phone model: threads, 3 scheduling policies, 8 big/little cores, thermal throttling, interrupts, RAM/zRAM/lmkd | scheduling, multi-core, interrupts, memory, OS structure |
-| `sched.py` | FCFS, SJF, Priority, Round Robin, Priority + aging on 9 phone tasks: Gantt order, WT, TAT, RT | CPU scheduling |
-| `benchmark.py` | Same workload, 3 policies × 4 conditions (normal, heavy, throttled, both) + memory-pressure demo | scheduling under different loads |
-| `pipeline.py` | Camera app on **real threads**: capture → 8-slot semaphore buffer → encoder → muxer; single- vs multi-threaded | threads, multithreading, synchronization |
-| `multicore.py` | **Real** multi-core speedup with processes vs threads (GIL) on your computer | multi-core |
-| `figures.py` | Draws all 10 report/slide figures into `../figures/` (SVG; PNG on macOS) from the same data | |
-| `test_prototype.py` | 9 self-checks (incl. every demo.py endpoint) | |
-| `results.txt` | Output of every script, as quoted in the report | |
+**▶ Live demo: https://phoneos-multitasking-demo.onrender.com**
+(free hosting: if the site has been idle, the first visit takes about a minute to wake up)
 
-## Run
+![Step 4: 8 cores live under heavy load and overheating, with our policy keeping every frame on time](docs/multicore.jpg)
 
-**Online:** the same demo is deployed on Render from this repo (`render.yaml`). The free plan sleeps when idle, so the first visit can take about a minute to wake up.
+All the OS logic is in **Python 3.9+, standard library only**. The browser page only draws what Python sends back. The assignment allows C/C++, Java, Python, OS simulation tools or spreadsheets.
 
+## The demo in 5 steps
+
+Each step has a **"What's happening now"** box that explains every click as it happens, plus the OS concept and a line for the presenter to say.
+
+| Step | What you do | What you see | OS concepts |
+| --- | --- | --- | --- |
+| 1 · OS structure | Press 📞 Incoming call, 👆 Touch or 💬 SMS | The event climbs Hardware → Linux kernel → HAL → Runtime → Framework → App | Layered structure, interrupts, HAL, Binder IPC |
+| 2 · Threads | Record with 1 thread, then 3 threads; tick "Slow encoder" | ~16 fps vs 30 fps on **real Python threads**; the 8-slot buffer fills and drops frames, but the preview never freezes | Multithreading, producer–consumer, semaphores, mutex |
+| 3 · Scheduling | Click FCFS, SJF, Priority, Round Robin, Priority + aging | An animated Gantt chart, a WT/TAT/RT table and the touch task (P7) highlighted | CPU scheduling, starvation, aging |
+| 4 · Multi-core | Pick a policy, tick Heavy load and Overheating, press 📞 | 8 live core lanes (prime / big / little); Round Robin ≈ 94% of frames late, our policy 0% | big.LITTLE, EAS, cpusets, cache affinity, thermal throttling |
+| 5 · Memory | Press buttons 1 → 5 | kswapd compresses old apps into zRAM, then lmkd kills Chrome (highest oom_adj); the camera is never killed | RAM, zRAM, kswapd, lmkd, oom_adj |
+
+![Step 5: memory pressure while recording; lmkd kills Chrome, the camera keeps recording](docs/memory.jpg)
+
+## Run it on your computer
 
 ```bash
-python3 demo.py                # the main demo: opens your browser (Windows: py demo.py)
-python3 sched.py               # scheduling tables used in the report
-python3 benchmark.py           # policy comparison under load
-python3 pipeline.py            # real threads demo (about 9 s)
-python3 multicore.py           # real multi-core demo (about 15 s)
-python3 -m unittest -v test_prototype
+git clone https://github.com/bhaveshlakhmani25-ui/phoneos-multitasking-demo.git
+cd phoneos-multitasking-demo
+python3 demo.py          # Windows: py demo.py
 ```
 
-**Older GUI (`app.py`) on macOS:** if `python3 app.py` says `No module named '_tkinter'`, use `/usr/bin/python3 app.py`, or install Tk with `brew install python-tk`. **Windows:** the python.org installer includes Tkinter.
+Your browser opens the demo. Nothing to install. Press Ctrl+C in the terminal to stop it.
 
-## Demo script for the presentation (about 4 minutes)
+## Our proposed scheduling policy
 
-Run `python3 demo.py`. Use the Next button or the → key to move between steps. Each step has an "OS concept" box and a "Say this" line on the right.
+1. **Priority classes + aging:** real-time audio > the app on screen > foreground > services > background. A task that waits gains priority, so nothing starves.
+2. **The right core for the job (EAS):** the camera and touch run on the prime and big cores.
+3. **cpusets:** background apps are locked to the little, battery-saving cores.
+4. **Cache affinity:** a task stays on the same core when it can.
 
-1. **OS structure:** press **Incoming call**. The event climbs Hardware → Kernel → HAL → Runtime → Framework → App, one layer at a time.
-2. **Threads:** press **Record with 1 thread** (about 16 fps), then **Record with 3 threads** (30 fps). Tick **Slow encoder** and record again: the buffer fills and frames are dropped, but the camera never freezes.
-3. **Scheduling:** click FCFS, Priority, then Priority + aging. Watch the orange touch row (P7) and the average waiting-time bars.
-4. **Multi-core:** tick **Heavy load** and **Phone overheating**, then pick **Round Robin**: about 94% of frames are late. Pick **Our policy**: 0%. Press **Incoming call**.
-5. **Memory:** press buttons 1 to 5 in order. kswapd compresses cached apps first, then lmkd kills Chrome (highest oom_adj). The camera is never killed.
+## Results
+
+From `benchmark.py`: 30 s of simulated phone time, 3 policies × 4 conditions.
+
+| Heavy load + overheating | Round Robin | Priority only | **Our policy** |
+| --- | --- | --- | --- |
+| Video/UI frames late | 99.8% | – | **0%** |
+| Worst background wait | – | 530 ms | **160 ms** |
+
+The trade-off: under our policy, background work (downloads, backup) finishes more slowly, so the screen and sound never stutter.
+
+Real measurements on the computer that runs them (they vary a little between runs):
+
+| Script | Result |
+| --- | --- |
+| `pipeline.py` | 1 thread ≈ 16 fps, 3 threads = 30 fps |
+| `multicore.py` | 8 processes ≈ 4× faster; 4 threads give 1× because of Python's GIL |
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `demo.py` + `demo.html` | **The main demo:** a Python web server and the page that draws it |
+| `engine.py` | The phone model: threads, 3 scheduling policies, 8 big/little cores, thermal throttling, interrupts, RAM / zRAM / lmkd |
+| `sched.py` | FCFS, SJF, Priority, Round Robin and Priority + aging on 9 phone tasks: Gantt order, WT, TAT, RT |
+| `benchmark.py` | Same workload under 3 policies × 4 conditions, plus the memory-pressure run |
+| `pipeline.py` | The Camera app on real threads: capture → 8-slot semaphore buffer → encoder → muxer |
+| `multicore.py` | A real multi-core speed-up test: processes vs threads |
+| `figures.py` | Draws the 10 report and slide figures (into `../figures/`) |
+| `app.py` | Older Tkinter version of the simulator; use `demo.py` instead |
+| `test_prototype.py` | 9 self-checks, run automatically on every push |
+| `results.txt` | Output of every script, as quoted in the report |
+| `render.yaml` | Render hosting config |
+
+Other commands:
+
+```bash
+python3 sched.py                          # scheduling tables
+python3 benchmark.py                      # policy comparison under load
+python3 pipeline.py                       # real threads (about 9 s)
+python3 multicore.py                      # real multi-core test (about 15 s)
+python3 -m unittest -v test_prototype     # the 9 tests
+```
 
 ## Model assumptions
 
-One tick = 10 ms. 8 cores: C0–C3 little (speed 1), C4–C6 big (speed 2), C7 prime (speed 3). Thermal throttling slows big cores to 1 and prime to 1.5. Work and power numbers are illustrative units, not measurements of a real phone. `pipeline.py` and `multicore.py` are real measurements on the computer that runs them, so their numbers vary a little between runs (e.g. 3.8–4.0× speedup, 69–70 frames encoded): in a live demo say "about".
+One tick = 10 ms. 8 cores: C0–C3 little (speed 1), C4–C6 big (speed 2), C7 prime (speed 3). Thermal throttling slows the big cores to 1 and the prime core to 1.5. Work and power are illustrative units, not measurements of a real phone. RAM: 8 GB; kswapd compresses below 700 MB free, lmkd kills below 350 MB.
+
+The hosted site keeps one shared simulation, so viewers who click at the same time see each other's changes.
+
+## Deploy your own copy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/bhaveshlakhmani25-ui/phoneos-multitasking-demo)
+
+`render.yaml` sets up a free Python web service that runs `python demo.py`. The server listens on Render's `PORT`.

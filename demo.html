@@ -471,7 +471,7 @@ function draw(d){
     hist.forEach((row,i)=>{const cell=row[c];if(!cell)return;cx.fillStyle=COLOR[cell[1]]||"#999";cx.fillRect(lab+i*cw,y+6,cw-1,lh-12);});}
   cx.fillStyle="#ffffffb0";cx.font="16px -apple-system,Segoe UI,Arial";cx.fillText(`t = ${(d.now/100).toFixed(1)} s${d.hot?" · overheating: big cores slowed":""}`,lab,18);
 }
-setInterval(()=>{if(!running||busy)return;busy=true;get("/api/cores/step?n=2").then(d=>{show(d);busy=false;}).catch(()=>busy=false);},120);
+setInterval(()=>{if(!running||busy)return;busy=true;get("/api/cores/step?n=4").then(d=>{show(d);busy=false;}).catch(()=>busy=false);},120);
 resetCores();
 
 /* ---------- step 5: memory ---------- */
