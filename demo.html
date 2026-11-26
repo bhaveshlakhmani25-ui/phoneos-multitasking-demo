@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneOS Demo</title>
+<style>
+:root{--ink:#0f1b33;--muted:#5a6a85;--line:#dfe6f1;--bg:#f4f7fc;--card:#fff;--blue:#2f6fed;--green:#14a06b;--amber:#d98a00;--red:#e0453a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{display:flex;align-items:center;gap:20px;padding:14px 24px;background:#0f1b33;color:#fff;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:700}
+header h1 span{color:#8fb4ff;font-weight:500}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav button{background:#1d2c4d;color:#c9d6ee;border:0;border-radius:999px;padding:8px 14px;font:600 14px inherit;cursor:pointer}
+nav button.on{background:#fff;color:#0f1b33}
+main{max-width:1280px;margin:0 auto;padding:22px 24px 90px}
+.scene{display:none;grid-template-columns:minmax(0,1fr) 340px;gap:22px}
+.scene.on{display:grid}
+@media (max-width:900px){.scene{grid-template-columns:1fr}}
+.stage,.explain{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+h2{margin:0 0 4px;font-size:26px}
+.sub{margin:0 0 18px;color:var(--muted)}
+.explain h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.explain p,.explain li{margin:0 0 10px}
+.explain ul{padding-left:18px;margin:0 0 14px}
+.say{background:#eef4ff;padding:12px 14px;border-radius:8px;font-style:italic}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;font:600 15px inherit;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+label.tog{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:10px 4px;cursor:pointer}
+footer{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 24px;background:#fffffff0;border-top:1px solid var(--line)}
+footer .hint{color:var(--muted);font-size:14px}
+/* step 1 */
+.layers{display:flex;flex-direction:column;gap:8px}
+.layer{display:grid;grid-template-columns:270px 1fr;align-items:center;border:2px solid var(--line);border-radius:12px;padding:12px 16px;transition:all .25s;min-height:56px}
+.layer b{font-size:17px}
+.layer .what{color:var(--muted)}
+.layer.lit{border-color:var(--blue);background:#eef4ff;transform:translateX(6px)}
+.layer.lit .what{color:var(--ink);font-weight:600}
+.layer.top.lit{border-color:var(--green);background:#e8f8f0}
+/* step 2 */
+.pipe{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 18px}
+.node{border:2px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center;min-width:110px;background:#fff}
+.node small{display:block;color:var(--muted)}
+.node.busy{border-color:var(--blue);background:#eef4ff}
+.arrow{font-size:22px;color:var(--muted)}
+.slots{display:flex;gap:4px}
+.slot{width:20px;height:34px;border-radius:4px;background:#e6ebf3;transition:background .15s}
+.slot.full{background:var(--blue)}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.res{border:1px solid var(--line);border-radius:12px;padding:14px}
+.res .big{font-size:40px;font-weight:800}
+.bar{height:16px;background:#e6ebf3;border-radius:8px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .4s}
+.progress{height:6px;background:#e6ebf3;border-radius:3px;overflow:hidden;margin:0 0 14px}
+.progress i{display:block;height:100%;background:var(--blue);width:0}
+/* step 3 */
+.gantt{display:flex;height:58px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#f1f4f9}
+.gantt div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;border-right:2px solid #fff;overflow:hidden;white-space:nowrap}
+.ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:4px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.hot td{background:#fff6e5;font-weight:700}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.insight{font-size:18px;font-weight:600;margin:0 0 14px;min-height:54px}
+.cmp{display:grid;grid-template-columns:150px 1fr 50px;gap:6px 10px;align-items:center;font-size:14px;margin-top:16px}
+.cmp .b{height:14px;border-radius:7px;background:var(--blue)}
+/* step 4 */
+canvas{width:100%;display:block;border-radius:10px;background:#0f1b33}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}.results{grid-template-columns:1fr}.layer{grid-template-columns:1fr}}
+.tile{border:1px solid var(--line);border-radius:12px;padding:12px}
+.tile .v{font-size:30px;font-weight:800}
+.tile .l{color:var(--muted);font-size:13px}
+.good{color:var(--green)}.bad{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin-top:10px}
+/* step 5 */
+.ram{display:flex;height:54px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.ram div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;transition:flex-grow .4s}
+.ramlbl{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin:6px 0 16px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.app{border:2px solid var(--line);border-radius:12px;padding:10px 12px;transition:all .3s}
+.app b{display:block}
+.app small{color:var(--muted)}
+.badge{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-top:4px;background:#e6ebf3}
+.b-foreground{background:#d8f5e8;color:#0b7a50}.b-perceptible{background:#e1ecff;color:#1d4fb8}
+.b-cached{background:#f1f1f1;color:#666}.b-service{background:#fff1d6;color:#8a5a00}
+.b-killed{background:#ffe1de;color:#b3261e}
+.app.killed{opacity:.55;border-color:var(--red);text-decoration:line-through}
+.app.flash{animation:flash 1s 2}
+@keyframes flash{50%{background:#ffe1de}}
+.log{margin-top:16px;font-size:14px;max-height:170px;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+.log div{padding:3px 0}
+.log .k{color:var(--red);font-weight:700}
+.log .z{color:var(--blue);font-weight:600}
+/* --- polish + live explanation --- */
+header{box-shadow:0 2px 10px #0f1b3333;position:sticky;top:0;z-index:5}
+.head{display:flex;align-items:center;gap:14px;margin:0 0 6px}
+.num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.eyebrow{margin:0;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+.head h2{margin:0}
+.stage{box-shadow:0 1px 3px #0f1b330d}
+.read{font-size:14px;color:var(--muted);background:#f4f7fc;border-radius:10px;padding:8px 12px;margin:12px 0 0}
+.read b{color:var(--ink)}
+.explain{display:flex;flex-direction:column;gap:14px;align-self:start;position:sticky;top:84px}
+.explain>div{border-radius:12px}
+.now{background:#fff8ec;border:2px solid #f0c27a;padding:14px 16px}
+.now h3{color:#8a5a00 !important;display:flex;align-items:center;gap:8px}
+.now h3::before{content:"";width:9px;height:9px;border-radius:50%;background:#e08a00;}
+@keyframes pulse{50%{opacity:.25}}
+.now p{margin:0;font-size:15.5px;line-height:1.5;color:var(--ink)}
+.now .c{display:block;margin-top:8px;font-size:13.5px;color:#6b5320}
+.now .bad{color:var(--red);font-weight:700}
+.now .ok{color:#0b7a50;font-weight:700}
+.concept{padding:2px 2px 0}
+.say{font-style:normal}
+.btn{transition:transform .08s,box-shadow .15s}
+.btn:active{transform:scale(.97)}
+.btn.primary,.btn.danger{box-shadow:0 2px 6px #0f1b3326}
+.layer .ico{font-size:20px;margin-right:8px}
+@media (prefers-reduced-motion:reduce){.now h3::before{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PhoneOS <span>· Mobile Phone Multitasking · OS Case Study 5</span></h1>
+  <nav id="nav"></nav>
+</header>
+<main>
+
+<!-- STEP 1 -->
+<section class="scene" data-title="1 · OS structure">
+  <div class="stage">
+    <div class="head"><span class="num">1</span><h2>What happens when the phone rings?</h2></div>
+    <p class="sub">An event starts in hardware and climbs through every OS layer to reach the app.</p>
+    <div class="btns">
+      <button class="btn danger" onclick="climb('call')">📞 Incoming call</button>
+      <button class="btn" onclick="climb('touch')">👆 Touch the screen</button>
+      <button class="btn" onclick="climb('sms')">💬 SMS arrives</button>
+    </div>
+    <div class="layers" id="layers"></div>
+    <p class="read"><b>How to read:</b> the event starts at the bottom (hardware) and climbs to the top (the app you see).</p>
+  </div>
+  <aside class="explain">
+    <div class="now"><h3>What’s happening now</h3><p id="now1">Press <b>📞 Incoming call</b>. Each layer will light up and this box explains what that layer just did.</p></div>
+    <div class="concept">
+    <h3>OS concept</h3>
+    <p><b>Layered OS structure</b> (Android on a Linux kernel) and <b>interrupts</b>.</p>
+    <ul>
+      <li>Only the kernel talks to hardware.</li>
+      <li>The HAL hides chip differences, so apps work on any phone.</li>
+      <li>Apps talk to the system through Binder IPC, never directly.</li>
+    </ul>
+    <h3>Say this</h3>
+    <p class="say">“Press the call button: the modem interrupts the CPU, the kernel handles it, and the event climbs layer by layer until the Phone app shows the call screen.”</p>
+  </div>
+  </aside>
+</section>
+
+<!-- STEP 2 -->
+<section class="scene" data-title="2 · Threads">
+  <div class="stage">
+    <div class="head"><span class="num">2</span><h2>Recording video: one thread or three?</h2></div>
+    <p class="sub">The Camera app is one process. Inside it, threads share the work. This runs <b>real Python threads</b> for 3 seconds.</p>
+    <div class="pipe">
+      <div class="node" id="n-cap">📷 Capture<small>thread 1</small></div><span class="arrow">→</span>
+      <div class="node">Frame buffer<small id="buflbl">8 slots, semaphores</small><div class="slots" id="slots"></div></div><span class="arrow">→</span>
+      <div class="node" id="n-enc">⚙️ Encoder<small>thread 2</small></div><span class="arrow">→</span>
+      <div class="node" id="n-mux">💾 Muxer<small>thread 3</small></div>
+    </div>
+    <div class="btns">
+      <button class="btn" id="r1" onclick="rec('single')">▶ Record with 1 thread</button>
+      <button class="btn primary" id="r3" onclick="rec('multi')">▶ Record with 3 threads</button>
+      <label class="tog"><input type="checkbox" id="slow"> Slow encoder (45 ms per frame)</label>
+    </div>
+    <p class="read" style="margin:0 0 12px"><b>How to read:</b> blue slots = frames waiting in the buffer. A full buffer means the encoder can’t keep up.</p>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="results">
+      <div class="res"><b>1 thread</b><div class="big" id="fps1">–</div><div id="txt1" class="sub">frames saved per second</div><div class="bar"><i id="bar1"></i></div></div>
+      <div class="res"><b>3 threads</b><div class="big" id="fps3">–</div><div id="txt3" class="sub">frames saved per second</div><div class="bar"><i id="bar3"></i></div></div>
+    </div>
+  </div>
+  <aside class="explain">
+    <div class="now"><h3>What’s happening now</h3><p id="now2">Press <b>▶ Record with 1 thread</b> first, then <b>3 threads</b>. This box explains what the threads are doing while they record.</p></div>
+    <div class="concept">
+    <h3>OS concept</h3>
+    <p><b>Multithreading</b> and <b>synchronization</b> (producer–consumer).</p>
+    <ul>
+      <li>With 1 thread the camera stops while each frame is encoded, so frames are lost.</li>
+      <li>With 3 threads capture never waits: it puts frames in a buffer and moves on.</li>
+      <li>Two semaphores count empty and full slots; a mutex protects the buffer.</li>
+      <li>Tick <i>slow encoder</i>: the buffer fills and frames are dropped, but the preview never freezes.</li>
+    </ul>
+    <h3>Say this</h3>
+    <p class="say">“Same work, same phone. One thread saves about half the frames; three threads keep the full 30 fps.”</p>
+  </div>
+  </aside>
+</section>
+
+<!-- STEP 3 -->
+<section class="scene" data-title="3 · Scheduling">
+  <div class="stage">
+    <div class="head"><span class="num">3</span><h2>Who gets the CPU first?</h2></div>
+    <p class="sub">9 phone tasks on one CPU core. Pick an algorithm and watch the order.</p>
+    <div class="btns" id="algos"></div>
+    <p class="insight" id="insight"></p>
+    <div class="gantt" id="gantt"></div>
+    <div class="ticks"><span>0</span><span>time (ticks of 10 ms) →</span><span id="tend">34</span></div>
+    <table id="tbl"></table>
+    <div class="cmp" id="cmp"></div>
+    <p class="read"><b>How to read:</b> each colored block is one task using the CPU; wider = longer. <b>WT</b> = time waiting, <b>TAT</b> = arrival to finish, <b>RT</b> = time until it first runs.</p>
+  </div>
+  <aside class="explain">
+    <div class="now"><h3>What’s happening now</h3><p id="now3">Pick an algorithm. This box shows its rule and what it does to the touch (P7).</p></div>
+    <div class="concept">
+    <h3>OS concept</h3>
+    <p><b>CPU scheduling</b>: FCFS, SJF, Priority, Round Robin, and Priority + aging.</p>
+    <ul>
+      <li><b>WT</b> waiting time, <b>TAT</b> turnaround time, <b>RT</b> response time.</li>
+      <li>The orange row is <b>P7, the touch</b>. Its response time is what the user feels.</li>
+      <li><b>Aging</b>: the longer a task waits, the higher its priority, so nothing starves.</li>
+    </ul>
+    <h3>Say this</h3>
+    <p class="say">“FCFS makes the touch wait 20 ticks. Priority answers it instantly but starves backup. Priority with aging gives us both.”</p>
+  </div>
+  </aside>
+</section>
+
+<!-- STEP 4 -->
+<section class="scene" data-title="4 · Multi-core">
+  <div class="stage">
+    <div class="head"><span class="num">4</span><h2>8 cores, live</h2></div>
+    <p class="sub">Camera, music, maps, a download and background apps at once. Each block is 10 ms of work on one core.</p>
+    <div class="btns" id="pols">
+      <button class="btn" data-p="RR">Round Robin</button>
+      <button class="btn" data-p="PRIORITY">Priority only</button>
+      <button class="btn" data-p="PROPOSED">Our policy</button>
+    </div>
+    <div class="btns">
+      <label class="tog"><input type="checkbox" id="heavy"> Heavy load (+4 apps)</label>
+      <label class="tog"><input type="checkbox" id="hot"> Phone overheating</label>
+      <button class="btn danger" onclick="fetch('/api/cores/irq?name=call')">📞 Incoming call</button>
+      <button class="btn" onclick="fetch('/api/cores/irq?name=touch')">👆 Touch</button>
+      <button class="btn" id="pause">⏸ Pause</button>
+    </div>
+    <canvas id="cv" width="1200" height="440"></canvas>
+    <div class="legend" id="legend"></div>
+    <p class="read"><b>How to read:</b> one lane per core (<b>C7 prime</b> fastest, <b>C4–C6 big</b>, <b>C0–C3 little</b> = slow, low power). Each block = 10 ms of work, coloured by app. Green numbers are good, red are bad.</p>
+    <div class="tiles">
+      <div class="tile"><div class="v" id="m-fr">0</div><div class="l">video/UI frames late (%)</div></div>
+      <div class="tile"><div class="v" id="m-au">0</div><div class="l">audio glitches (%)</div></div>
+      <div class="tile"><div class="v" id="m-bg">0</div><div class="l">worst background wait (ms)</div></div>
+      <div class="tile"><div class="v" id="m-ca">–</div><div class="l">call screen shown in (ms)</div></div>
+    </div>
+  </div>
+  <aside class="explain">
+    <div class="now"><h3>What’s happening now</h3><p id="now4">The 8 cores are running live. Switch the policy or tick a box, and this box explains what the meters mean.</p></div>
+    <div class="concept">
+    <h3>OS concept</h3>
+    <p><b>Multi-core scheduling</b> on big.LITTLE cores.</p>
+    <ul>
+      <li>C7 is the fast <b>prime</b> core, C4–C6 are <b>big</b>, C0–C3 are <b>little</b> (slow, low power).</li>
+      <li><b>Our policy</b>: priority + aging, the camera on fast cores, background apps only on little cores.</li>
+      <li>Tick both boxes, then switch to Round Robin: frames go late. Switch back: they recover.</li>
+    </ul>
+    <h3>Say this</h3>
+    <p class="say">“Under heavy load and heat, Round Robin makes almost every frame late. Our policy keeps them on time and still lets background work run.”</p>
+  </div>
+  </aside>
+</section>
+
+<!-- STEP 5 -->
+<section class="scene" data-title="5 · Memory">
+  <div class="stage">
+    <div class="head"><span class="num">5</span><h2>When RAM runs out, who is killed?</h2></div>
+    <p class="sub">An 8 GB phone recording video. Press the buttons in order.</p>
+    <div class="btns">
+      <button class="btn" onclick="mem('4k')">1 · Switch to 4K (+500 MB)</button>
+      <button class="btn" onclick="mem('hdr')">2 · Turn on HDR (+900 MB)</button>
+      <button class="btn danger" onclick="mem('call')">3 · 📞 Incoming call</button>
+      <button class="btn" onclick="mem('back')">4 · Back to camera</button>
+      <button class="btn" onclick="mem('slowmo')">5 · Slow-motion (+600 MB)</button>
+      <button class="btn" onclick="mem('reset')">↺ Reset</button>
+    </div>
+    <div class="ram" id="ram"></div>
+    <div class="ramlbl"><span id="ramused"></span><span id="ramfree"></span></div>
+    <div class="apps" id="apps"></div>
+    <div class="log" id="log"></div>
+    <p class="read"><b>How to read:</b> <b>oom_adj</b> is the kill score: 0 = never kill, higher = killed sooner. Blue log lines = compressed (kswapd), red = killed (lmkd).</p>
+  </div>
+  <aside class="explain">
+    <div class="now"><h3>What’s happening now</h3><p id="now5">Press the buttons <b>1 → 5</b> in order. This box explains each memory decision the OS makes.</p></div>
+    <div class="concept">
+    <h3>OS concept</h3>
+    <p><b>Memory management</b>: zRAM compression and the low-memory killer.</p>
+    <ul>
+      <li>Step 1: <b>kswapd</b> compresses old cached apps into zRAM. Nothing is lost.</li>
+      <li>Step 2: if RAM is still short, <b>lmkd</b> kills the app with the highest <b>oom_adj</b> (the oldest cached one).</li>
+      <li>The foreground app and apps you can hear or see (music, maps) are protected.</li>
+    </ul>
+    <h3>Say this</h3>
+    <p class="say">“The phone first squeezes memory, then kills the app you used longest ago. The camera recording is never touched.”</p>
+  </div>
+  </aside>
+</section>
+</main>
+<footer>
+  <button class="btn" id="prev">← Back</button>
+  <span class="hint">Use ← → keys · every number comes from the Python model</span>
+  <button class="btn primary" id="next">Next →</button>
+</footer>
+
+<script>
+const COLOR={Camera:"#2f6fed",Music:"#8b5cf6",Maps:"#14a06b",System:"#7b8aa3",Downloads:"#d98a00",Email:"#e0703a",
+  Photos:"#d9467a",Phone:"#e0453a",Messages:"#2bb0d9",Chrome:"#a0784a",Instagram:"#c13584","Play Store":"#6aa84f",Game:"#9b51e0"};
+const $=id=>document.getElementById(id);
+const get=u=>fetch(u).then(r=>r.json());
+
+/* ---------- navigation ---------- */
+const scenes=[...document.querySelectorAll(".scene")];
+let cur=0;
+scenes.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.dataset.title;b.onclick=()=>go(i);$("nav").appendChild(b);});
+function go(i){
+  cur=Math.max(0,Math.min(scenes.length-1,i));
+  scenes.forEach((s,k)=>s.classList.toggle("on",k===cur));
+  [...$("nav").children].forEach((b,k)=>b.classList.toggle("on",k===cur));
+  $("prev").disabled=cur===0;$("next").textContent=cur===scenes.length-1?"Start again ↺":"Next →";
+  running=cur===3&&!paused;
+}
+$("prev").onclick=()=>go(cur-1);
+$("next").onclick=()=>go(cur===scenes.length-1?0:cur+1);
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")$("next").click();if(e.key==="ArrowLeft")$("prev").click();});
+
+/* ---------- live explanation helper ---------- */
+const say=(n,html)=>{$("now"+n).innerHTML=html;};
+
+/* ---------- step 1: OS structure ---------- */
+const ICON=["🔌","🐧","🔧","⚙️","🧩","📱"];
+const WHY=["A <b>hardware interrupt</b>: the chip tells the CPU “stop, handle me now”.",
+  "Kernel space: the <b>interrupt handler</b> runs at once (top half) and wakes the driver. Only the kernel may touch hardware.",
+  "The <b>HAL</b> translates this chip’s signal into a standard event, so Android works on every brand of phone.",
+  "<b>Binder IPC</b> carries the event between processes. Apps never talk to each other or to hardware directly.",
+  "Framework managers decide which app should react and bring it to the front.",
+  "The app in <b>user space</b> shows the result. The whole climb takes milliseconds on a real phone."];
+const EVENT={call:"incoming call",touch:"touch",sms:"SMS"};
+let LAYERS=[],PATHS={},climbing=null;
+get("/api/layers").then(d=>{LAYERS=d.layers;PATHS=d.paths;
+  $("layers").innerHTML=LAYERS.map((l,i)=>`<div class="layer${i===LAYERS.length-1?" top":""}" id="L${i}"><b><span class="ico">${ICON[i]}</span>${l}</b><span class="what" id="W${i}">waiting…</span></div>`).reverse().join("");});
+function climb(name){
+  clearTimeout(climbing);
+  LAYERS.forEach((_,i)=>{$("L"+i).classList.remove("lit");$("W"+i).textContent="…";});
+  let i=0;
+  (function next(){ if(i>=LAYERS.length)return;
+    $("L"+i).classList.add("lit");$("W"+i).textContent=PATHS[name][i];say(1,`<b>${EVENT[name]} · layer ${i+1} of 6: ${LAYERS[i]}</b><br>${PATHS[name][i]}.<span class="c">${WHY[i]}</span>`);i++;climbing=setTimeout(next,650);})();
+}
+
+/* ---------- step 2: threads ---------- */
+$("slots").innerHTML=Array.from({length:8},(_,i)=>`<div class="slot" id="s${i}"></div>`).join("");
+let recTimer=null;
+function rec(mode){
+  $("r1").disabled=$("r3").disabled=true;
+  const enc=$("slow").checked?45:20;
+  say(2,mode==="single"?"<b>Recording with 1 thread.</b> It captures a frame, then has to stop and encode it. Frames that arrive while it’s encoding are lost."+(enc>20?" The encoder is slow, so even more are lost.":""):
+    "<b>Recording with 3 threads.</b> Capture puts each frame in the buffer and moves on, while the encoder works at the same time."+(enc>20?" The encoder is slower than the camera, so watch the buffer fill up.":""));
+  get(`/api/rec/start?mode=${mode}&encode=${enc}`).then(()=>{recTimer=setInterval(()=>pollRec(mode),150);});
+}
+function pollRec(mode){
+  get("/api/rec").then(d=>{
+    $("prog").style.width=Math.min(100,d.elapsed/3*100)+"%";
+    const live=d.live||{};
+    for(let i=0;i<8;i++)$("s"+i).classList.toggle("full",i<(live.buffer||0));
+    $("n-cap").classList.toggle("busy",d.running);$("n-enc").classList.toggle("busy",d.running);$("n-mux").classList.toggle("busy",d.running&&mode==="multi");
+    if(d.running&&mode==="multi"){$("buflbl").textContent=`captured ${live.captured||0} · dropped ${live.dropped||0}`;
+      const f=live.buffer||0;
+      say(2,`<b>Buffer: ${f} of 8 slots full.</b> Semaphore <i>empty</i> = ${8-f}, <i>full</i> = ${f}. A mutex lets only one thread touch the buffer at a time.`+
+        (f>=8?`<span class="c"><span class="bad">Buffer full:</span> the capture thread drops this frame instead of waiting, so the preview never freezes (${live.dropped||0} dropped so far).</span>`:`<span class="c">Captured ${live.captured||0}, encoded ${live.encoded||0}. Capture never waits for the encoder.</span>`));}
+    if(!d.running&&d.result){
+      clearInterval(recTimer);$("r1").disabled=$("r3").disabled=false;
+      for(let i=0;i<8;i++)$("s"+i).classList.remove("full");
+      const r=d.result,k=mode==="single"?"1":"3";
+      $("fps"+k).textContent=r.fps.toFixed(1)+" fps";
+      $("txt"+k).textContent=`${r.encoded} of ${r.frames_due} frames saved`+(r.dropped?` · ${r.dropped} dropped at the full buffer (preview kept running)`:"");
+      $("bar"+k).style.width=Math.min(100,r.encoded/r.frames_due*100)+"%";
+      $("bar"+k).style.background=r.encoded/r.frames_due>.95?"var(--green)":"var(--amber)";
+      $("buflbl").textContent="8 slots, semaphores";
+      say(2,mode==="single"?`<b>1 thread: ${r.encoded} of ${r.frames_due} frames saved (${r.fps.toFixed(1)} fps).</b> The camera was blocked every time a frame was encoded.<span class="c">Now press ▶ Record with 3 threads to compare.</span>`:
+        r.dropped?`<b>3 threads: ${r.encoded} of ${r.frames_due} saved, <span class="bad">${r.dropped} dropped</span>.</b> The encoder couldn’t keep up, so the full buffer dropped frames, but capture never blocked and the preview kept running.`:
+        `<b>3 threads: <span class="ok">${r.encoded} of ${r.frames_due} frames saved (${r.fps.toFixed(1)} fps)</span>.</b> Capture and encoding ran at the same time, so no frame was lost.<span class="c">Try ticking “Slow encoder” and record again.</span>`);
+    }
+  });
+}
+
+/* ---------- step 3: scheduling ---------- */
+let S=null,anim=null;
+const PCOL=["#2f6fed","#d98a00","#e0703a","#14a06b","#8b5cf6","#2bb0d9","#e0453a","#c13584","#7b8aa3"];
+const pcol=p=>PCOL[+p.slice(1)-1];
+const SHORT={"FCFS":"FCFS","SJF (non-preemptive)":"SJF","Priority (preemptive)":"Priority","Round Robin (q=2)":"Round Robin","Priority + aging (preemptive, +1 per 4 ticks waited)":"Priority + aging"};
+get("/api/sched").then(d=>{S=d;
+  const names=Object.keys(d.algos);
+  $("algos").innerHTML=names.map((n,i)=>`<button class="btn" data-i="${i}">${SHORT[n]||n}</button>`).join("");
+  [...$("algos").children].forEach(b=>b.onclick=()=>showAlgo(names[+b.dataset.i],b));
+  const maxw=Math.max(...names.map(n=>d.algos[n].avg[1]));
+  $("cmp").innerHTML=`<b>Average waiting time</b><span></span><span></span>`+names.map(n=>`<span>${SHORT[n]}</span><div class="b" style="width:${d.algos[n].avg[1]/maxw*100}%"></div><b>${d.algos[n].avg[1]}</b>`).join("");
+  showAlgo(names[0],$("algos").children[0]);
+});
+function insight(n,a){
+  const touch=a.rows[6][7],backup=a.rows[8][6];
+  return {FCFS:`First come, first served: the touch (P7) waits ${touch} ticks behind the download. The phone feels frozen.`,
+    SJF:`Shortest job first: lowest average wait, and the touch waits only ${touch} tick. But long jobs can be pushed back again and again.`,
+    Priority:`Priority: the touch runs instantly (${touch} wait), but photo backup (P9) waits ${backup} ticks. It can starve.`,
+    "Round Robin":`Round Robin, 2 ticks each: fair to everyone, but the touch still waits ${touch} ticks.`,
+    "Priority + aging":`Priority + aging: the touch still runs instantly (${touch}), and waiting tasks slowly rise, so nothing starves.`}[SHORT[n]];
+}
+const RULE={FCFS:"Run tasks in the order they arrive, each to the end. No interruptions.",
+  SJF:"When the CPU is free, run the waiting task with the shortest burst.",
+  Priority:"Always run the most urgent task (1 = highest). A more urgent arrival interrupts the running one (preemptive).",
+  "Round Robin":"Every task gets 2 ticks in turn, in a circle, then goes to the back of the queue.",
+  "Priority + aging":"Like Priority, but a waiting task gains 1 priority level for every 4 ticks it waits, so nothing waits forever."};
+function showAlgo(n,btn){
+  [...$("algos").children].forEach(b=>b.classList.toggle("on",b===btn));
+  const a=S.algos[n],total=a.gantt[a.gantt.length-1][2];
+  $("tend").textContent=total;$("insight").textContent=insight(n,a);
+  say(3,`<b>${SHORT[n]}. Rule:</b> ${RULE[SHORT[n]]}<span class="c">Watch the orange row: the touch (P7) waits <b>${a.rows[6][7]} ticks</b> (${a.rows[6][7]*10} ms) before it first runs. Average waiting time: <b>${a.avg[1]}</b> ticks.</span>`);
+  $("tbl").innerHTML=`<tr><th>PID</th><th>Task</th><th>Arrives</th><th>Burst</th><th>Priority</th><th>WT</th><th>TAT</th><th>RT</th></tr>`+
+    a.rows.map((r,i)=>`<tr class="${r[0]==="P7"?"hot":""}"><td><span class="dot" style="background:${pcol(r[0])}"></span>${r[0]}</td><td>${S.tasks[i][1]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[6]}</td><td>${r[5]}</td><td>${r[7]}</td></tr>`).join("")+
+    `<tr><td></td><td><b>Average</b></td><td></td><td></td><td></td><td><b>${a.avg[1]}</b></td><td><b>${a.avg[0]}</b></td><td><b>${a.avg[2]}</b></td></tr>`;
+  clearInterval(anim);let t=0;
+  anim=setInterval(()=>{t++;
+    $("gantt").innerHTML=a.gantt.filter(g=>g[1]<t).map(([p,s,e])=>{const w=Math.min(e,t)-s;return `<div style="flex:0 0 ${w/total*100}%;background:${p==="idle"?"#ccd":pcol(p)}">${w>=1?p:""}</div>`;}).join("");
+    if(t>=total)clearInterval(anim);},90);
+}
+
+/* ---------- step 4: multi-core ---------- */
+const cv=$("cv"),cx=cv.getContext("2d"),CORES=["C0 little","C1 little","C2 little","C3 little","C4 big","C5 big","C6 big","C7 prime"];
+const W=80;let hist=[],running=false,paused=false,policy="PROPOSED",busy=false,seen=new Set();
+function resetCores(){hist=[];get(`/api/cores/reset?policy=${policy}&heavy=${$("heavy").checked?1:0}&hot=${$("hot").checked?1:0}`).then(show);
+  [...$("pols").children].forEach(b=>b.classList.toggle("on",b.dataset.p===policy));}
+[...$("pols").children].forEach(b=>b.onclick=()=>{policy=b.dataset.p;resetCores();});
+$("heavy").onchange=$("hot").onchange=resetCores;
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶ Resume":"⏸ Pause";running=cur===3&&!paused;};
+function show(d){
+  d.rows.forEach(r=>{hist.push(r);r.forEach(c=>{if(c&&!seen.has(c[1])){seen.add(c[1]);legend();}});});
+  hist=hist.slice(-W);
+  const set=(id,v,badAt)=>{$(id).textContent=v;$(id).className="v "+(v>badAt?"bad":"good");};
+  set("m-fr",d.frames_late,5);set("m-au",d.audio,1);set("m-bg",d.bg_wait,300);
+  $("m-ca").textContent=d.call?d.call:"–";
+  const POL={RR:"<b>Round Robin:</b> every thread gets equal turns on any core. It ignores deadlines and core types.",
+    PRIORITY:"<b>Priority only:</b> the most urgent thread always wins and takes the fastest free core, but waiting threads never gain priority.",
+    PROPOSED:"<b>Our policy:</b> priority + aging, the camera on the prime and big cores, background apps locked to the little cores, and threads kept on the same core."};
+  let t=POL[d.policy]+(d.heavy?" 4 extra background apps are running.":"")+(d.hot?" The phone is hot, so the big cores are slowed down (thermal throttling).":"");
+  if(d.now<50)t+=`<span class="c">Measuring… (${(d.now/100).toFixed(1)} s)</span>`;
+  else t+=`<span class="c">`+(d.frames_late>5?`<span class="bad">${d.frames_late}% of frames late:</span> the camera waits behind other work, so the video stutters. `:`<span class="ok">${d.frames_late}% frames late:</span> every frame meets its deadline. `)+
+    (d.bg_wait>300?`<span class="bad">Background apps waited up to ${d.bg_wait} ms</span> (starvation). `:`Background apps still run (worst wait ${d.bg_wait} ms). `)+
+    (d.call?`The call screen appeared in ${d.call} ms.`:"")+`</span>`;
+  say(4,t);
+  draw(d);
+}
+function legend(){$("legend").innerHTML=[...seen].map(p=>`<span><span class="dot" style="background:${COLOR[p]||"#999"}"></span>${p}</span>`).join("");}
+function draw(d){
+  const w=cv.width,h=cv.height,lab=120,lh=h/8,cw=(w-lab)/W;
+  cx.fillStyle="#0f1b33";cx.fillRect(0,0,w,h);
+  for(let c=0;c<8;c++){const y=h-(c+1)*lh,ty=CORES[c].split(" ")[1];
+    cx.fillStyle=ty==="prime"?"#e0453a":ty==="big"?"#2f6fed":"#14a06b";cx.fillRect(0,y+4,lab-12,lh-8);
+    cx.fillStyle="#fff";cx.font="bold 20px -apple-system,Segoe UI,Arial";cx.fillText(CORES[c],10,y+lh/2+7);
+    hist.forEach((row,i)=>{const cell=row[c];if(!cell)return;cx.fillStyle=COLOR[cell[1]]||"#999";cx.fillRect(lab+i*cw,y+6,cw-1,lh-12);});}
+  cx.fillStyle="#ffffffb0";cx.font="16px -apple-system,Segoe UI,Arial";cx.fillText(`t = ${(d.now/100).toFixed(1)} s${d.hot?" · overheating: big cores slowed":""}`,lab,18);
+}
+setInterval(()=>{if(!running||busy)return;busy=true;get("/api/cores/step?n=2").then(d=>{show(d);busy=false;}).catch(()=>busy=false);},120);
+resetCores();
+
+/* ---------- step 5: memory ---------- */
+let lastLog=0;
+function mem(a){get(a==="reset"?"/api/mem/reset":`/api/mem/do?a=${a}`).then(drawMem);}
+function drawMem(d){
+  if(d.log.length<lastLog)lastLog=0;
+  const seg=(label,mb,col,ink="#fff")=>`<div style="flex:${mb} 1 0;background:${col};color:${ink}" title="${label} ${mb} MB">${mb>350?label:""}</div>`;
+  const alive=d.procs.filter(p=>p.state!=="killed");
+  $("ram").innerHTML=seg("System",d.system,"#7b8aa3")+alive.map(p=>seg(p.name,p.mb,COLOR[p.name]||"#999")).join("")+
+    (d.zram?seg("zRAM",d.zram,"#334"):"")+seg("free",Math.max(d.free,0),d.free<350?"#ffd9d5":"#e6ebf3","#0f1b33");
+  $("ramused").textContent=`Used ${d.total-d.free} MB of ${d.total} MB`+(d.zram?` (incl. ${d.zram} MB zRAM)`:"");
+  $("ramfree").innerHTML=`Free <b class="${d.free<700?"bad":"good"}">${d.free} MB</b> · compress below 700 · kill below 350`;
+  const fresh=d.log.slice(lastLog);
+  $("apps").innerHTML=d.procs.map(p=>{const hit=fresh.some(m=>m.includes("killed "+p.name));
+    return `<div class="app ${p.state==="killed"?"killed":""} ${hit?"flash":""}" ><b><span class="dot" style="background:${COLOR[p.name]||"#999"}"></span>${p.name}</b><small>${p.mb} MB · oom_adj ${p.adj}${p.zram?" · zRAM":""}</small><br><span class="badge b-${p.state}">${p.state}</span></div>`;}).join("");
+  $("log").innerHTML=d.log.slice().reverse().map(m=>`<div class="${m.startsWith("lmkd")?"k":m.startsWith("kswapd")?"z":""}">${m}</div>`).join("");
+  const why=m=>{let x;
+    if(m.startsWith("kswapd"))return `<li>Free RAM fell below 700 MB, so <b>kswapd</b> compressed ${m.split(": ")[1].split(" compressed")[0]} into zRAM. Nothing is lost.</li>`;
+    if((x=m.match(/lmkd: killed (\S+) \(oom_adj (\d+)\)/)))return `<li><span class="bad">Free RAM fell below 350 MB, so lmkd killed ${x[1]}</span>: it had the highest oom_adj (${x[2]}), meaning it was used longest ago.</li>`;
+    if(m.includes("allocates"))return `<li>The camera needs ${m.match(/\d+/)[0]} MB more for bigger frame buffers.</li>`;
+    if((x=m.match(/^(\S+) moved to background \(oom_adj (\d+)\)/)))return `<li>${x[1]} left the screen. Its oom_adj is now ${x[2]}`+(+x[2]<=200?": still protected, because it’s recording.":": easier to kill.")+`</li>`;
+    if((x=m.match(/^(\S+) (cold start|back to foreground)/)))return `<li>${x[1]} is on screen now: oom_adj 0, never killed.</li>`;
+    return "";};
+  if(!fresh.length||lastLog===0&&d.log.length===0)say(5,`<b>8 GB phone, camera recording.</b> Free RAM: ${d.free} MB. Press <b>1</b> to switch the camera to 4K.`);
+  else say(5,`<b>Free RAM now: ${d.free} MB.</b><ul style="margin:6px 0 0;padding-left:18px">${fresh.map(why).join("")}</ul>`);
+  lastLog=d.log.length;
+}
+mem("reset");
+go(0);
+</script>
+</body>
+</html>

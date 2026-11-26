@@ -1,0 +1,167 @@
+# Results generated 2026-11-25 on Apple M5 (4 performance + 6 efficiency cores), Python 3.9.6
+
+## sched.py (single core, 9 phone tasks)
+
+== FCFS
+Gantt: P1 0-3 | P2 3-11 | P3 11-16 | P4 16-18 | P5 18-24 | P6 24-26 | P7 26-27 | P8 27-30 | P9 30-34
+PID Arr Bur Pri  CT TAT  WT  RT
+P1    0   3   3   3   3   0   0
+P2    0   8   7  11  11   3   3
+P3    1   5   8  16  15  10  10
+P4    2   2   5  18  16  14  14
+P5    3   6   4  24  21  15  15
+P6    5   2   6  26  21  19  19
+P7    6   1   1  27  21  20  20
+P8    9   3   2  30  21  18  18
+P9   10   4   9  34  24  20  20
+AVG TAT 17.00  WT 13.22  RT 13.22
+P7 touch RT=20  P9 backup WT=20
+
+== SJF (non-preemptive)
+Gantt: P1 0-3 | P4 3-5 | P6 5-7 | P7 7-8 | P3 8-13 | P8 13-16 | P9 16-20 | P5 20-26 | P2 26-34
+PID Arr Bur Pri  CT TAT  WT  RT
+P1    0   3   3   3   3   0   0
+P2    0   8   7  34  34  26  26
+P3    1   5   8  13  12   7   7
+P4    2   2   5   5   3   1   1
+P5    3   6   4  26  23  17  17
+P6    5   2   6   7   2   0   0
+P7    6   1   1   8   2   1   1
+P8    9   3   2  16   7   4   4
+P9   10   4   9  20  10   6   6
+AVG TAT 10.67  WT 6.89  RT 6.89
+P7 touch RT=1  P9 backup WT=6
+
+== Priority (preemptive)
+Gantt: P1 0-3 | P5 3-6 | P7 6-7 | P5 7-9 | P8 9-12 | P5 12-13 | P4 13-15 | P6 15-17 | P2 17-25 | P3 25-30 | P9 30-34
+PID Arr Bur Pri  CT TAT  WT  RT
+P1    0   3   3   3   3   0   0
+P2    0   8   7  25  25  17  17
+P3    1   5   8  30  29  24  24
+P4    2   2   5  15  13  11  11
+P5    3   6   4  13  10   4   0
+P6    5   2   6  17  12  10  10
+P7    6   1   1   7   1   0   0
+P8    9   3   2  12   3   0   0
+P9   10   4   9  34  24  20  20
+AVG TAT 13.33  WT 9.56  RT 9.11
+P7 touch RT=0  P9 backup WT=20
+
+== Round Robin (q=2)
+Gantt: P1 0-2 | P2 2-4 | P3 4-6 | P4 6-8 | P1 8-9 | P5 9-11 | P2 11-13 | P6 13-15 | P7 15-16 | P3 16-18 | P8 18-20 | P9 20-22 | P5 22-24 | P2 24-26 | P3 26-27 | P8 27-28 | P9 28-30 | P5 30-32 | P2 32-34
+PID Arr Bur Pri  CT TAT  WT  RT
+P1    0   3   3   9   9   6   0
+P2    0   8   7  34  34  26   2
+P3    1   5   8  27  26  21   3
+P4    2   2   5   8   6   4   4
+P5    3   6   4  32  29  23   6
+P6    5   2   6  15  10   8   8
+P7    6   1   1  16  10   9   9
+P8    9   3   2  28  19  16   9
+P9   10   4   9  30  20  16  10
+AVG TAT 18.11  WT 14.33  RT 5.67
+P7 touch RT=9  P9 backup WT=16
+
+== Priority + aging (preemptive, +1 per 4 ticks waited)
+Gantt: P1 0-3 | P5 3-6 | P7 6-7 | P4 7-8 | P5 8-9 | P8 9-12 | P2 12-13 | P5 13-14 | P4 14-15 | P5 15-16 | P6 16-17 | P3 17-18 | P2 18-19 | P6 19-20 | P2 20-22 | P9 22-23 | P2 23-26 | P3 26-27 | P2 27-28 | P3 28-31 | P9 31-34
+PID Arr Bur Pri  CT TAT  WT  RT
+P1    0   3   3   3   3   0   0
+P2    0   8   7  28  28  20  12
+P3    1   5   8  31  30  25  16
+P4    2   2   5  15  13  11   5
+P5    3   6   4  16  13   7   0
+P6    5   2   6  20  15  13  11
+P7    6   1   1   7   1   0   0
+P8    9   3   2  12   3   0   0
+P9   10   4   9  34  24  20  12
+AVG TAT 14.44  WT 10.67  RT 6.22
+P7 touch RT=0  P9 backup WT=20
+
+## benchmark.py (8-core phone model, 30 s of phone time)
+
+=== Normal load, 3000 ticks (30 s) ===
+metric                                      RR      PRIORITY      PROPOSED
+touch latency avg (ms)                    30.0          16.7          10.0
+touch latency max (ms)                      30            20            10
+call answer UI (ms)                       28.0          20.0          20.0
+UI/video frames late (%)                  24.2           0.0           0.0
+audio glitches (%)                        38.7           0.0           0.0
+worst background wait (ms)                  10            50           100
+background work done (units)              8670          6281          4106
+energy (units)                           33284         28976         27092
+context switches                         23665         22213         16229
+
+=== Heavy load (+4 background apps), 3000 ticks (30 s) ===
+metric                                      RR      PRIORITY      PROPOSED
+touch latency avg (ms)                    41.2          16.7          10.0
+touch latency max (ms)                      50            20            10
+call answer UI (ms)                       82.0          20.0          20.0
+UI/video frames late (%)                  72.3           0.0           0.0
+audio glitches (%)                        89.1           0.0           0.0
+worst background wait (ms)                  30           150           130
+background work done (units)              9849          7051          4799
+energy (units)                           34944         29746         28132
+context switches                         24000         23128         17551
+
+=== Thermal throttling (big cores slowed), 3000 ticks (30 s) ===
+metric                                      RR      PRIORITY      PROPOSED
+touch latency avg (ms)                    39.2          20.0          20.0
+touch latency max (ms)                      50            20            20
+call answer UI (ms)                       86.0          40.0          40.0
+UI/video frames late (%)                  81.9           0.0           0.0
+audio glitches (%)                        87.8           0.0           0.0
+worst background wait (ms)                  30           170           130
+background work done (units)              3798          3221          2671
+energy (units)                           22336         21401         21242
+context switches                         23994         21087         16383
+
+=== Heavy + throttled, 3000 ticks (30 s) ===
+metric                                      RR      PRIORITY      PROPOSED
+touch latency avg (ms)                    60.0          20.0          20.0
+touch latency max (ms)                      60            20            20
+call answer UI (ms)                      150.0          40.0          40.0
+UI/video frames late (%)                  99.8           0.0           0.0
+audio glitches (%)                        99.8           0.0           0.0
+worst background wait (ms)                  40           530           160
+background work done (units)              4632          3221          2955
+energy (units)                           22556         21401         21583
+context switches                         24000         21090         17298
+
+Policies: RR = Round Robin (no priorities); PRIORITY = Priority only (no aging, any core); PROPOSED = Proposed: priority + aging + EAS + cpusets
+
+=== Memory pressure demo (8 GB phone) ===
+start: free 1092 MB
+  t=1  Camera allocates 500 MB
+  t=1  kswapd: Chrome compressed into zRAM, 400 MB saved
+  t=2  Camera allocates 900 MB
+  t=2  kswapd: Instagram compressed into zRAM, 267 MB saved
+  t=2  kswapd: Photos compressed into zRAM, 156 MB saved
+  t=2  kswapd: Email compressed into zRAM, 111 MB saved
+  t=3  Camera moved to background (oom_adj 200)
+  t=3  Phone cold start, 200 MB
+  t=4  Phone moved to background (oom_adj 900)
+  t=4  Camera back to foreground (was perceptible)
+  t=4  kswapd: Phone compressed into zRAM, 89 MB saved
+  t=5  Camera allocates 600 MB
+  t=5  lmkd: killed Chrome (oom_adj 960), 450 MB freed
+end: free 365 MB, zRAM 359 MB
+killed: ['Chrome']
+
+## pipeline.py (real threads)
+Recording 3 s at 30 fps target, encoder needs 20 ms per frame (frame budget is 33 ms)
+single-threaded :  49 of 90 frames saved -> 16.3 fps
+multithreaded   :  90 of 90 frames saved -> 30.0 fps (dropped 0)
+
+Overload test: encoder slowed to 45 ms per frame (slower than the 33 ms frame budget)
+multithreaded   : captured 91, encoded 70, dropped 21 at the full buffer; preview never blocked
+
+## multicore.py (real processes on this laptop)
+This computer reports 10 logical cores. Job: encode 32 frames.
+
+configuration                    time (s)    speedup
+serial, 1 core                       5.40      1.00x
+2 processes (2 cores)                3.08      1.75x
+4 processes (4 cores)                1.97      2.75x
+8 processes (8 cores)                1.34      4.04x
+10 processes (10 cores)              1.39      3.88x
+4 threads, 1 process (GIL)           5.42      1.00x
